@@ -1,0 +1,31 @@
+UserWarning: 
+    Found GPU0 NVIDIA GB10 which is of cuda capability 12.1.
+    Minimum and Maximum cuda capability supported by this version of PyTorch is
+    (8.0) - (12.0)
+    
+Some weights of WindowedDinov3WithRegistersBackbone were not initialized from the model checkpoint at facebook/dinov2-small and are newly initialized because the shapes did not match:
+- embeddings.patch_embeddings.projection.weight: found shape torch.Size([384, 3, 14, 14]) in the checkpoint and torch.Size([384, 3, 16, 16]) in the model instantiated
+You should probably TRAIN this model on a down-stream task to be able to use it for predictions and inference.
+
+=== calling _load_rfdetr ===
+正在載入 small 模型…
+📌 量化設定: FP32 (標準精度)
+載入權重檔: /home/fcu/projects/wafer_system_clean_0616/backend/modules/m2_roi_detection/output/nmosv8_mnb_jpg_dnv3s_small_768_bs2_lr1e-4_lossCW_cosine/checkpoint_best_ema.pth
+使用裝置: cuda
+權重檔類別數(含背景): 12，預期: 12
+📐 依 checkpoint args 建構模型: {'encoder': 'dinov3_windowed_small', 'resolution': 768}
+權重檔類別數正確
+🔄 解析度調整:
+   目標解析度: 512×512 (PE size=32)
+   預訓練解析度: 518×518
+⚠️ Patch size 16 != 14，可能影響權重載入 (已更正為允許載入)
+
+🌐 從 HuggingFace 載入: facebook/dinov2-small
+ℹ️ 模型使用 RoPE，不需要 PE 插值
+   RoPE 是動態計算的，天生支援任意解析度!
+✓ 從 [權重檔] 載入 11 個類別名稱（JSON 缺失時的備援）。
+✓ 權重載入成功
+✓ 量化驗證: dtype=torch.float32, memory=119.9MB, method=None
+LOADED OK -> <class 'rfdetr.detr.RFDETRSmall'>
+=== done ===
+

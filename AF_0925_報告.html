@@ -1,0 +1,566 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>對焦實測診斷與測試清單</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+Condensed:wght@500;600;700&family=Noto+Sans+TC:wght@400;500;700&display=swap">
+<style>
+:root{
+  --paper:#F3F6F5; --panel:#FFFFFF; --ink:#14201C; --muted:#586963; --rule:#D3DDD9; --rule-soft:#E4EBE8;
+  --accent:#0B6B77; --accent-soft:#DDEEEF; --peak:#B7701A; --peak-soft:#F6E9D6;
+  --ok:#2E7D4F; --ok-soft:#DCEFE3; --warn:#9A6400; --warn-soft:#F5EAD2; --bad:#B23A2E; --bad-soft:#F6DEDA;
+  --grid:#E1E8E5;
+  --display:"IBM Plex Sans Condensed","Noto Sans TC",system-ui,sans-serif;
+  --body:"Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;
+  --mono:"IBM Plex Mono",ui-monospace,"SFMono-Regular",Menlo,monospace;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --paper:#0F1513; --panel:#151D1B; --ink:#E2EBE8; --muted:#93A49F; --rule:#2A3632; --rule-soft:#1F2926;
+    --accent:#56B9C5; --accent-soft:#16312F; --peak:#E3A652; --peak-soft:#33271A;
+    --ok:#6CC08F; --ok-soft:#173022; --warn:#DDAE55; --warn-soft:#2F2716; --bad:#EB7F72; --bad-soft:#3A1F1C;
+    --grid:#222D2A;
+  }
+}
+:root[data-theme="dark"]{
+  --paper:#0F1513; --panel:#151D1B; --ink:#E2EBE8; --muted:#93A49F; --rule:#2A3632; --rule-soft:#1F2926;
+  --accent:#56B9C5; --accent-soft:#16312F; --peak:#E3A652; --peak-soft:#33271A;
+  --ok:#6CC08F; --ok-soft:#173022; --warn:#DDAE55; --warn-soft:#2F2716; --bad:#EB7F72; --bad-soft:#3A1F1C;
+  --grid:#222D2A;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.7 var(--body);padding:0 20px}
+.wrap{max-width:920px;margin:0 auto;padding-block:40px 72px;display:flex;flex-direction:column;gap:56px}
+h1,h2,h3{font-family:var(--display);text-wrap:balance;margin:0;line-height:1.25}
+h1{font-size:clamp(28px,4.4vw,40px);font-weight:700;letter-spacing:.01em}
+h2{font-size:24px;font-weight:700}
+h3{font-size:17px;font-weight:600}
+p{margin:0;max-width:66ch}
+code,.mono{font-family:var(--mono);font-size:.9em}
+code{background:var(--rule-soft);padding:1px 5px;border-radius:3px}
+.eyebrow{font:500 12px/1 var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--accent)}
+section{display:flex;flex-direction:column;gap:18px}
+.head{display:flex;flex-direction:column;gap:14px}
+.meta{font:13px/1.6 var(--mono);color:var(--muted);display:flex;flex-wrap:wrap;gap:4px 18px}
+.lede{font-size:17px}
+.lede strong{color:var(--accent)}
+
+/* verdict strip */
+.verdict{display:grid;grid-template-columns:repeat(3,1fr);border:1px solid var(--rule);background:var(--panel)}
+.verdict>div{padding:16px 18px;display:flex;flex-direction:column;gap:6px}
+.verdict>div+div{border-left:1px solid var(--rule)}
+.verdict .k{font:500 12px/1.3 var(--mono);color:var(--muted);letter-spacing:.06em}
+.verdict .v{font:700 20px/1.25 var(--display)}
+.verdict .v small{font:500 13px var(--mono);color:var(--muted)}
+
+/* chart */
+figure{margin:0;display:flex;flex-direction:column;gap:10px}
+.chart{background:var(--panel);border:1px solid var(--rule);padding:12px 8px 4px;overflow-x:auto}
+.chart svg{display:block;width:100%;min-width:560px;height:auto}
+figcaption{font-size:14px;color:var(--muted);max-width:none}
+.legend{display:flex;flex-wrap:wrap;gap:6px 18px;font:13px/1.4 var(--mono);color:var(--muted)}
+.legend span{display:inline-flex;align-items:center;gap:7px}
+.sw{width:18px;height:0;border-top:2px solid}
+.dot{width:9px;height:9px;border-radius:50%}
+.dia{width:9px;height:9px;transform:rotate(45deg)}
+
+/* tables */
+.tbl{overflow-x:auto;border:1px solid var(--rule);background:var(--panel)}
+table{border-collapse:collapse;width:100%;font-size:14px;font-variant-numeric:tabular-nums}
+th,td{padding:8px 12px;text-align:left;border-bottom:1px solid var(--rule-soft);white-space:nowrap}
+th{font:600 12px/1.3 var(--mono);color:var(--muted);letter-spacing:.04em;background:var(--rule-soft)}
+tr:last-child td{border-bottom:0}
+td.num{text-align:right;font-family:var(--mono)}
+th.num{text-align:right}
+td.note{white-space:normal;min-width:220px;color:var(--muted);font-size:13px}
+tr.new td:first-child{font-weight:700;color:var(--accent)}
+tr.group td{background:var(--paper);font:600 12px/1.2 var(--mono);color:var(--muted);letter-spacing:.06em;padding:6px 12px}
+.bar{display:inline-block;height:8px;background:var(--accent);vertical-align:middle;margin-left:8px;border-radius:1px}
+.bar.old{background:var(--muted);opacity:.55}
+
+/* pills */
+.pill{display:inline-block;font:600 12px/1 var(--mono);padding:4px 7px;border-radius:3px;letter-spacing:.02em}
+.pill.ok{color:var(--ok);background:var(--ok-soft)}
+.pill.bad{color:var(--bad);background:var(--bad-soft)}
+.pill.fake{color:var(--warn);background:var(--warn-soft)}
+
+/* findings */
+.find{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+.find article{background:var(--panel);border:1px solid var(--rule);padding:16px 18px;display:flex;flex-direction:column;gap:8px}
+.find .tally{font:700 26px/1 var(--display);color:var(--bad)}
+.find .tally small{font:500 13px var(--mono);color:var(--muted);margin-left:6px}
+.find p{font-size:14.5px}
+
+/* plans */
+.plans{display:flex;flex-direction:column;gap:14px}
+.plan{background:var(--panel);border:1px solid var(--rule);display:grid;grid-template-columns:200px 1fr;}
+.plan.top{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
+.plan .side{padding:18px;border-right:1px solid var(--rule);display:flex;flex-direction:column;gap:8px}
+.plan .side .rank{font:500 12px/1 var(--mono);color:var(--muted);letter-spacing:.06em}
+.plan.top .side .rank{color:var(--accent)}
+.plan .side .fig{font:700 30px/1 var(--display)}
+.plan .side .fig small{font:500 13px var(--mono);color:var(--muted);display:block;margin-top:6px}
+.plan .main{padding:18px;display:flex;flex-direction:column;gap:10px;min-width:0}
+.plan .main p{font-size:15px}
+pre{margin:0;background:var(--rule-soft);padding:10px 12px;font:13px/1.55 var(--mono);overflow-x:auto;border-radius:3px}
+
+.callout{border-left:3px solid var(--peak);background:var(--peak-soft);padding:14px 18px;display:flex;flex-direction:column;gap:8px}
+.callout h3{color:var(--peak)}
+ul{margin:0;padding-left:1.2em;display:flex;flex-direction:column;gap:6px;max-width:68ch}
+li{padding-left:2px}
+.muted{color:var(--muted)}
+a{color:var(--accent)}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+
+@media (max-width:720px){
+  .verdict,.find{grid-template-columns:1fr}
+  .verdict>div+div{border-left:0;border-top:1px solid var(--rule)}
+  .plan{grid-template-columns:1fr}
+  .plan .side{border-right:0;border-bottom:1px solid var(--rule);flex-direction:row;align-items:baseline;flex-wrap:wrap;gap:10px 16px}
+}
+</style>
+</head>
+<body>
+<main class="wrap">
+
+<header class="head">
+  <div class="eyebrow">CV5 · Z 軸自動對焦 · spark ~/下載</div>
+  <h1>對焦實測診斷與測試清單</h1>
+  <div class="meta"><span>更新 2026-09-25</span><span>實測 09-21 · 24 筆、09-23 · 40 筆 log</span><span>0925 六版尚未上機</span><span>GitHub sanjassan/wafer_CV · 17 個分支</span></div>
+  <p class="lede">0925 做了六個新版本，全部支援<strong>全自動測試</strong>：按一次對焦，程式自己「轉糊 → 對焦」連續做 5 次並記錄結果，不需要任何手動步驟。也找到兩個從舊版就存在的問題：對焦分數被預覽畫面限速在每秒約 10 次，以及慢速時 V3 馬達速度溢位。</p>
+  <div class="verdict">
+    <div><span class="k">這次要測</span><span class="v">6 個 0925 資料夾</span></div>
+    <div><span class="k">模擬（0923 峰形）</span><span class="v">六版 100% <small>0923 實測最好 3/6</small></span></div>
+    <div><span class="k">模擬耗時中位（最快）</span><span class="v">4.8 秒 <small>實測 ppfast 12.5 秒</small></span></div>
+  </div>
+</header>
+
+<section id="test0925">
+  <div class="eyebrow">給測試人員 · 0925 · 全自動</div>
+  <h2>這次要測的 6 個版本</h2>
+  <div class="tbl">
+    <table>
+      <thead><tr><th>順序</th><th>資料夾</th><th>做法</th><th class="num">模擬耗時</th><th>模擬弱點</th></tr></thead>
+      <tbody>
+        <tr class="new"><td>1</td><td class="mono">0925_CV5_AF_hybridhz</td><td class="note">每幀直送銳利度（每秒約 54 次）＋快掃找峰、停下來量的細掃</td><td class="num">4.0–6.1 s</td><td class="note">—</td></tr>
+        <tr class="new"><td>2</td><td class="mono">0925_CV5_AF_peakstop</td><td class="note">每幀直送下「邊跑邊找最高點就停」：過峰降 3% 就停，用拍攝時間回推最高點</td><td class="num">3.3–6.0 s</td><td class="note">峰很窄的樣品較不準（87.5%）</td></tr>
+        <tr class="new"><td>3</td><td class="mono">0925_CV5_AF_hybridhz550</td><td class="note">同 1，快掃改 550 µs；366 µs 太糊或馬達掉步時的備案</td><td class="num">4.2–7.4 s</td><td class="note">—</td></tr>
+        <tr class="new"><td>4</td><td class="mono">0925_CV5_AF_golden</td><td class="note">快掃夾住峰後，用黃金分割法停下來量（顯微鏡軟體常見做法）</td><td class="num">8.4–11.0 s</td><td class="note">較慢</td></tr>
+        <tr class="new"><td>5</td><td class="mono">0925_CV5_AF_segment</td><td class="note">全程「走一段、停下量」：大步 1500 → 中步 300 → 細掃；完全不靠移動中的分數</td><td class="num">9.8–12.5 s</td><td class="note">最慢、但最不怕延遲</td></tr>
+        <tr class="new"><td>6</td><td class="mono">0925_CV5_AF_hybrid12</td><td class="note">0924 hybrid 加修正，相機端不改（每秒約 10 個分數）——對照組</td><td class="num">9.5–12.7 s</td><td class="note">—</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="callout">
+    <h3>測試步驟（全自動，不需要手動對焦）</h3>
+    <ul>
+      <li>放好樣品，先關掉其他版本的程式，再執行 <code>cd ~/下載/&lt;資料夾&gt; &amp;&amp; ./run_autotest.sh</code>。</li>
+      <li>按一次「Start autofocus」，等它自己做完 5 次（約 30 秒–1 分鐘）。程式會自己往平常轉糊的方向轉開 4000–12000 step 再對焦，每次的結果都會記錄下來。</li>
+      <li>換下一個資料夾重複。每個資料夾至少換 2 個擺放位置各跑一輪。</li>
+      <li>不用抄數字，log 我會自己讀；檢測員的觀察照舊回報給你。請特別留意：<strong>畫面有沒有變卡</strong>（1–5 會每一幀都算銳利度）、<strong>馬達有沒有異音或掉步</strong>、<strong>畫面左下角有沒有紅字錯誤</strong>。</li>
+    </ul>
+    <p class="muted" style="font-size:14px">平常要用、按一次只對焦一次，請用 <code>./run_cv5.sh</code>。要改次數：<code>AF_AUTOTEST=10 ./run_autotest.sh</code>。</p>
+  </div>
+  <h3>0925 找到的兩個問題</h3>
+  <ul>
+    <li><strong>銳利度被預覽畫面限速</strong>：銳利度本身每一幀算只要 1.1 毫秒，但它只能跟著「更新預覽畫面」的回呼送給對焦程式，而預覽被限制在每秒 12 次，所以對焦程式最多只收到約 10 個分數、延遲約 0.3 秒。0925 的 1–5 版改成相機每算一次就連同拍攝時間戳直接送出。</li>
+    <li><strong>慢速時 V3 馬達速度溢位</strong>：同步 Z 軸時，V3 的速度參數是 V2 的 5.714 倍，馬達控制板用 16 位元整數讀取（上限 32767）。V2 設得比 5250 µs 慢，V3 就會回「ERR SPD TOO LOW」並被拒絕，兩顆馬達不再同步。0923 截圖左下角就是這個錯誤。pingpong 最後一趟（6000 µs）和原版的微調（9000 µs）都會觸發；ppfast 的慢速趟是 3000 µs，沒有觸發，這可能是它比 pingpong 準的原因之一。0925 一律限制在 5000 µs 以內。</li>
+  </ul>
+</section>
+
+<section id="commercial">
+  <div class="eyebrow">商用相機與顯微鏡怎麼對焦</div>
+  <h2>做過的、這次新做的、還沒試的</h2>
+  <div class="tbl">
+    <table>
+      <thead><tr><th>做法</th><th>哪裡在用</th><th>我們的狀態</th></tr></thead>
+      <tbody>
+        <tr><td>對比式爬山法（一步一步往清楚的方向走）</td><td class="note">早期數位相機、攝影機</td><td class="note">已做：slope、slope2、0925 segment</td></tr>
+        <tr><td>快掃過峰再回到峰</td><td class="note">相機單次自動對焦</td><td class="note">已做：liveseek、hybrid、0925 peakstop</td></tr>
+        <tr class="new"><td>每一幀都算對焦值、附時間戳</td><td class="note">手機與相機的影像處理晶片</td><td class="note">0925 新做：hybridhz、hybridhz550、peakstop、golden、segment</td></tr>
+        <tr class="new"><td>黃金分割／Brent 最佳化搜尋</td><td class="note">顯微鏡軟體（如 µManager 的 OughtaFocus）</td><td class="note">0925 新做：golden</td></tr>
+        <tr><td>用曲線擬合預測峰位置</td><td class="note">相機的峰值內插</td><td class="note">已做：hybrid 細掃的拋物線擬合、tailfit</td></tr>
+        <tr><td>自動選對焦區域（找紋理最多的地方）</td><td class="note">相機的 AF 框、臉部／主體偵測</td><td class="note"><strong>還沒做</strong>。目前固定用畫面中央 60%；如果中央剛好是沒有紋理的區域，任何演算法都會失敗</td></tr>
+        <tr><td>雙評分：遠處用寬範圍評分、近處用高頻評分</td><td class="note">部分相機與掃描器</td><td class="note"><strong>還沒做</strong>。需要實際影像來評估，建議先自動錄一段「不同焦距的影像序列」</td></tr>
+        <tr><td>焦點地圖（用前幾個點預測下一個位置的焦距）</td><td class="note">玻片掃描機、晶圓檢測機</td><td class="note"><strong>還沒做</strong>。晶圓換下一顆 die 時，搜尋範圍可以從上萬 step 縮到幾百 step；要接上 XY 移動流程</td></tr>
+        <tr><td>Depth-from-defocus（兩張影像直接算出離焦多少）</td><td class="note">Panasonic 相機</td><td class="note"><strong>還沒做</strong>。同樣需要先錄影像序列校正</td></tr>
+        <tr><td>相位對焦、雷射主動對焦</td><td class="note">手機 PDAF；Nikon PFS、Zeiss Definite Focus</td><td class="note">需要額外硬體（感測器或雷射），列為硬體選項</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section id="ui">
+  <div class="eyebrow">顯示介面</div>
+  <h2>可以調整的地方（依 0923 截圖）</h2>
+  <ul>
+    <li><strong>馬達錯誤要醒目</strong>：「ERR SPD TOO LOW」只出現在左下角一行小字，很容易漏看。改成紅色橫幅，並寫進對焦 log。</li>
+    <li><strong>對焦結果寫清楚</strong>：現在顯示「State: Done (score 0)」，分數永遠是 0（新版演算法沒有填那個欄位）。改成顯示終點銳利度、跟本次最高的比例、耗時；全自動測試時顯示「第 3/5 次」。</li>
+    <li><strong>即時對焦曲線改對數刻度</strong>：現在縱軸 1–1600，很糊時的 5 分貼在底部看不出變化。改對數刻度後，5 和 1700 都看得到，也跟程式「看百分比」的判斷方式一致。</li>
+    <li><strong>畫出銳利度計算的區域</strong>：畫面上的黃框是對位用的 ROI，不是對焦用的區域（中央 60%）。操作人員看不到對焦在看哪裡，擺放時就不知道要讓紋理落在哪。</li>
+    <li><strong>顯示 Z 位置</strong>：對焦時馬達面板的 Count 一直是 +0（同步 Z 軸的移動沒有計數）。可以顯示對焦程式估計的位置和上一次的峰位置。</li>
+    <li><strong>演算法下拉選單和「全自動測試 ×5」按鈕</strong>：現在換版本要關程式、換資料夾，全自動測試要用不同的腳本啟動。放進介面後測試會快很多。</li>
+    <li><strong>「重設學習值」按鈕</strong>：換樣品或物鏡時，一鍵清掉學到的延遲、峰寬、方向。</li>
+    <li><strong>用語與版面</strong>：介面中英混雜，操作用語建議統一成中文；對焦測試用不到的馬達面板可以預設收起，讓影像區更大。</li>
+  </ul>
+</section>
+
+<section id="t0923">
+  <div class="eyebrow">09-23 實測 · 40 筆 log</div>
+  <h2>0922 五個版本的實測結果</h2>
+  <p>這片樣品停下來量時的最高銳利度約 <strong>1740</strong>（多次停穩後都量到 1731–1746），下表的「落點」都是跟它比。「converged」是程式自己的判斷，實際上不一定停在峰上。</p>
+  <div class="tbl">
+    <table>
+      <thead><tr><th>版本</th><th class="num">次數</th><th class="num">落點 ≥95%</th><th class="num">手動停止</th><th>最好的一次（起點 → 終點，耗時）</th><th>操作人員紀錄</th></tr></thead>
+      <tbody>
+        <tr><td>pingpong</td><td class="num">12</td><td class="num">3</td><td class="num">1</td><td class="note">5.9 → 1732（99.5%），12.2 秒</td><td class="note">5.7 起 18.2 秒；該筆落點 1427（82%）</td></tr>
+        <tr><td>ppfast</td><td class="num">6</td><td class="num">3</td><td class="num">1</td><td class="note">5.6 → 1663（96%），12.5 秒</td><td class="note">5.6 起 12.5 秒</td></tr>
+        <tr><td>liveseek</td><td class="num">4</td><td class="num">1</td><td class="num">2</td><td class="note">5.5 → 1723（99%），29.2 秒</td><td class="note">5.2 起 39.2 秒</td></tr>
+        <tr><td>tailfit</td><td class="num">5</td><td class="num">1</td><td class="num">3</td><td class="note">4.7 → 1670（96%），37.5 秒</td><td class="note">4.5 起 37.2 秒</td></tr>
+        <tr><td>slope2</td><td class="num">9</td><td class="num">1</td><td class="num">6</td><td class="note">5.6 → 1711（98%），26.7 秒</td><td class="note">5.5 起 26.7 秒</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <h3>log 看出來的五件事</h3>
+  <ul>
+    <li><strong>對焦程式每秒只收到約 10 個銳利度分數</strong>。相機是 54 fps，但銳利度每 3 幀才用 1920×1080 全圖算一次，實際送到對焦程式的約 10 次/秒（8.25 秒的掃描只收到 84 個）。模擬器原本假設 50 次/秒。</li>
+    <li><strong>影像延遲約 0.3 秒</strong>。liveseek 假設 0.03 秒，推估的峰位置偏了約 500 step，細掃落空只好重來，所以要 29–39 秒。</li>
+    <li><strong>快速煞車後分數會晃</strong>：一次快停後連續 4 個分數是 873、763、737、804（±8%），靜止時只有 ±2%。舊版停下只等 0.05 秒就量。</li>
+    <li><strong>13 次手動停止，log 裡全都出現「回出發點」</strong>：走到 15000 step 行程上限時分數正在急速上升（例如 46 → 219，峰就在前面幾百 step），程式卻判定「這邊沒有峰」而掉頭走回原點（13–15 秒）。有一次停下來時已經是 1674 分（就在峰上），仍判定失敗。</li>
+    <li><strong>pingpong 用「移動中」的分數決定停點</strong>，受延遲和模糊影響，常回報 converged 但只停在峰值的 48–85%。</li>
+  </ul>
+  <h3>0922 的 log 夠不夠詳細？不夠</h3>
+  <p>移動中的每個分數都沒有記，只記了每一趟的摘要，所以上面的延遲、晃動只能從零星的數字反推。0924 版改成：</p>
+  <ul>
+    <li>每個分數一行（<code>[HY][S]</code>）：時間、估計位置、原始分數、3 點中位數、相對最高點</li>
+    <li>每一趟：停止原因與觸發的數字、實際取樣率、「停下後靜止分數 ÷ 移動中最高」</li>
+    <li>學習值的更新前後、各階段耗時（量雜訊／粗掃／回程／細掃／落點），最後一行 <code>[HY][RESULT]</code> 摘要</li>
+    <li>每次對焦另存同名 <code>.csv</code>（所有分數逐點），可以直接畫圖</li>
+    <li>新工具 <code>align/tests/af_log_summary.py</code>：把整個資料夾的 log 整理成一張表</li>
+  </ul>
+</section>
+
+<section id="test0924">
+  <div class="eyebrow">0924 測試清單（已由 0925 取代）</div>
+  <h2>0924 的 3 個版本</h2>
+  <div class="tbl">
+    <table>
+      <thead><tr><th>順序</th><th>資料夾</th><th>做法</th><th class="num">模擬</th><th class="num">模擬耗時</th></tr></thead>
+      <tbody>
+        <tr class="new"><td>1</td><td class="mono">0924_CV5_AF_hybrid</td><td class="note">快速連續粗掃（366 µs）找峰大概位置，最後一律停下來量（靜止細掃 3–6 點）</td><td class="num">100%</td><td class="num">10.5 s</td></tr>
+        <tr class="new"><td>2</td><td class="mono">0924_CV5_AF_hybrid550</td><td class="note">同上，粗掃 550 µs。366 µs 若畫面太糊或馬達掉步，改測這版</td><td class="num">100%</td><td class="num">11.0 s</td></tr>
+        <tr><td>3</td><td class="mono">0922_CV5_AF_ppfast</td><td class="note">對照組：09-23 實測最快的版本，同一個擺放位置一起測才比得出差別</td><td class="num">82%</td><td class="num">15.9 s</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="callout">
+    <h3>0924 當時的測試步驟（已由 0925 全自動測試取代）</h3>
+    <ul>
+      <li>先關掉其他版本的程式，再執行 <code>cd ~/下載/&lt;資料夾&gt; &amp;&amp; ./run_cv5.sh</code>。</li>
+      <li>擺好目標物後先手動轉到最清楚，記下 Sharp 最高值當基準；再依序測：輕微糊、很糊（Sharp 4–6，跟上次一樣）、對好後再按一次。</li>
+      <li><strong>新：同一個版本請連續按 3 次以上。</strong>hybrid 會自己學延遲和方向，第 1 次用預設值，之後會越來越準（重開程式也記得）。</li>
+      <li><strong>新：不用再逐筆抄。</strong>測完在該資料夾執行下面這行，把整張表貼回來即可（日期用 spark 上的日期）：</li>
+    </ul>
+    <pre>.venv/bin/python align/tests/af_log_summary.py 20260925</pre>
+    <p class="muted" style="font-size:14px">hybrid 在分數還在上升時會超過 15000 step 繼續走（最多 40000），這是為了修掉「峰就在前面卻掉頭」的問題；分數沒在上升時一樣在 15000 停。換了樣品或物鏡，想讓它重新學，刪掉資料夾裡 <code>_autofocus_logs/af_hybrid_learned.json</code> 即可。</p>
+  </div>
+  <h3>模擬比較（af_sim4：10 Hz、延遲 0.3 秒、移動模糊）</h3>
+  <div class="tbl">
+    <table>
+      <thead><tr><th>版本</th><th class="num">0923 峰形</th><th class="num">峰寬 60–600</th><th class="num">延遲 0.5 s、雜訊 ×2</th><th class="num">耗時中位</th></tr></thead>
+      <tbody>
+        <tr><td>ppfast（0922）</td><td class="num">82.2%</td><td class="num">39.4%</td><td class="num">43.3%</td><td class="num">15.9–20.3 s</td></tr>
+        <tr class="new"><td>hybrid</td><td class="num">100%</td><td class="num">87.2%</td><td class="num">88.3%</td><td class="num">10.5–13.1 s</td></tr>
+        <tr class="new"><td>hybrid550</td><td class="num">100%</td><td class="num">90.6%</td><td class="num">93.3%</td><td class="num">11.0–13.9 s</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p class="muted" style="font-size:14px">模擬器 v4 跑 0922 版時，liveseek、slope2 跟實機吻合（22% vs 1/4、31% vs 3/9），但對 pingpong/ppfast 仍偏樂觀（81% vs 3/12）。hybrid 的最後定位不用移動中的分數，受這個誤差影響較小，但實機數字仍可能比模擬低。壓力組的失敗集中在第一次按（延遲還沒學到）。</p>
+</section>
+
+<section id="test">
+  <div class="eyebrow">09-22 的測試清單（已於 09-23 測完）</div>
+  <h2>上一輪的 5 個版本</h2>
+  <p>都在 spark 的 <code>~/下載/</code>，資料夾名稱都以今天的日期 0922 開頭。0919 那三版已經測過，不用再測。每個資料夾都能獨立執行，UI 狀態列會顯示目前的版本名，例如 <code>AF: 3.2s [pingpong|normal]</code>。</p>
+  <div class="tbl">
+    <table>
+      <thead><tr><th>順序</th><th>資料夾</th><th>做法</th><th class="num">模擬成功率</th><th class="num">模擬耗時</th></tr></thead>
+      <tbody>
+        <tr class="new"><td>1</td><td class="mono">0922_CV5_AF_pingpong</td><td class="note">快→中→慢三趟來回，最後達最高銳利度 98% 即停</td><td class="num">98–99%</td><td class="num">3.7 s</td></tr>
+        <tr class="new"><td>2</td><td class="mono">0922_CV5_AF_ppfast</td><td class="note">pingpong 的中、慢兩趟各快一倍</td><td class="num">97–98%</td><td class="num">3.0 s</td></tr>
+        <tr class="new"><td>3</td><td class="mono">0922_CV5_AF_liveseek</td><td class="note">連續掃、降一半煞車再細掃；最穩，雜訊大時的備案</td><td class="num">98–100%</td><td class="num">7 s</td></tr>
+        <tr><td>4</td><td class="mono">0922_CV5_AF_tailfit</td><td class="note">從尾巴估峰位置直接跳</td><td class="num">96%</td><td class="num">9 s</td></tr>
+        <tr><td>5</td><td class="mono">0922_CV5_AF_slope2</td><td class="note">停步爬坡（0919 slope 校正版），最保守</td><td class="num">95%</td><td class="num">11 s</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="callout">
+    <h3>每個版本的測試步驟</h3>
+    <ul>
+      <li><strong>先關掉其他版本的程式</strong>（會搶同一個馬達序列埠），再啟動：<code>cd ~/下載/&lt;資料夾&gt; &amp;&amp; ./run_cv5.sh</code>。</li>
+      <li><strong>擺好目標物後，先手動轉到最清楚</strong>，記下 Sharp 的最高值當「基準」。目標物每次位置不同、最高值會變，要有這個基準才能比較。</li>
+      <li>依序做 3 種起點，每種按一次「Start autofocus」：
+        <ul>
+          <li>A. 轉到 Sharp 約基準的 30–50%（輕微糊）</li>
+          <li>B. 轉到 Sharp 約 20–40 分（很糊）</li>
+          <li>C. 對好焦之後不動，直接再按一次</li>
+        </ul>
+      </li>
+      <li>每次記：起點 Sharp、結束 Sharp、UI 顯示的秒數、目視清不清楚、<code>_autofocus_logs/</code> 最新的 log 檔名。</li>
+      <li>換一個目標物位置，重複一輪（重新找基準）。至少 2 個位置。</li>
+    </ul>
+    <p class="muted" style="font-size:14px">行程上限預設 15000 step。起點很糊時可能不夠；確認物鏡不會撞到平台後，改用 <code>AF_TRAVEL_LIMIT=35000 ./run_cv5.sh</code>。第一次請站在旁邊看。</p>
+  </div>
+</section>
+
+<section>
+  <div class="eyebrow">0922 第二批 · 新增 align/af/smart3.py</div>
+  <h2>pingpong：最後看銳利度停，不看位置停</h2>
+  <p>0921 成功的那幾次，約 45% 的時間（9–11 秒）花在「停下 → 等穩定 → 量分數」，一次對焦要停 37–44 次。pingpong 全程邊走邊測、不停步。</p>
+  <ul>
+    <li><strong>第 1 趟 快速（550 µs）</strong>：一路掃，分數先升、再從最高點降 10% 就煞車；一開始就降 8%，代表方向錯，立刻回頭。</li>
+    <li><strong>第 2 趟 中速（2200 µs）反向</strong>：再過一次峰，降 4% 煞車，記下這趟看到的最高銳利度 S*（取第 3 高的讀數，排除雜訊尖峰）。</li>
+    <li><strong>第 3 趟 慢速（6000 µs）反向</strong>：分數一達到 S* 的 98% 就立刻停，停的位置就在峰上。完全不需要把時間換算成 step。</li>
+  </ul>
+  <p>所有判斷都是「相對本趟最高點的百分比」，沒有任何銳利度門檻，也沒有預設峰寬。5→5.5 和 50→55 同樣都是 +10%；這就是「個位數放大 10 倍、十位數放大 5 倍」的連續版，而且不會在 9.9→10 那裡突然跳一檔。</p>
+  <div class="tbl">
+    <table>
+      <thead><tr><th>版本</th><th class="num">0921 峰形<br>延遲 1 幀</th><th class="num">峰寬 60–600<br>延遲 2 幀</th><th class="num">雜訊 ×3、齒隙 140<br>延遲 3 幀</th><th class="num">耗時中位</th></tr></thead>
+      <tbody>
+        <tr><td>0922 liveseek</td><td class="num">100%</td><td class="num">100%</td><td class="num">98.0%</td><td class="num">6.0–7.9 s</td></tr>
+        <tr class="new"><td>pingpong</td><td class="num">99.1%</td><td class="num">98.2–99.6%</td><td class="num">43–49%</td><td class="num">3.6–3.8 s</td></tr>
+        <tr class="new"><td>ppfast</td><td class="num">96.9%</td><td class="num">98.2%</td><td class="num">61%</td><td class="num">2.8–3.1 s</td></tr>
+        <tr><td>pingpong2（兩趟版）</td><td class="num">91.6%</td><td class="num">31.1%</td><td class="num">26.0%</td><td class="num">4.3–4.5 s</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p class="muted" style="font-size:14px">每格 225 次對焦（壓力組 150 次），行程上限 35000。模擬器用多執行緒計時，同一組重跑會有 1–2% 浮動。pingpong 的弱點：單幀雜訊超過約 4% 時，98% 的容許範圍被放寬，會停在峰值的九成左右。0921 實測雜訊只有 0.2–1.7%，但若現場畫面雜訊很大，改測 liveseek。試過改用 5 幀中位數來修這個弱點，結果一般情況反而從 99% 掉到 86%，已撤回。pingpong2 只少一次反向，但準度差、也沒有比較快，不列入測試。</p>
+</section>
+
+<section>
+  <div class="eyebrow">從 0921 log 重建</div>
+  <h2>這片晶圓真正的對焦曲線</h2>
+  <p>把 8 次成功對焦 log 裡的每個掃描點（共 313 點）以擬合出的峰為原點疊起來：峰頂很平、半高寬約 ±470 step，尾巴拖得非常長，離峰 1 萬 step 仍有峰值的 0.7%。琥珀色菱形是 8 次成功對焦的<em>起點</em>：起點分數只有峰值的 0.7–6% 時，峰在 3000–8600 step 外。</p>
+  <figure>
+    <div class="chart" id="curve" role="img" aria-label="清晰度相對峰值對距離的對數圖，含實測中位數、模型曲線、成功起點與搜尋上限"></div>
+    <div class="legend">
+      <span><i class="dot" style="background:var(--accent)"></i>實測中位數（每區間）</span>
+      <span><i class="sw" style="border-color:var(--muted);border-top-style:dashed"></i>模型 1/(1+(d/470)^1.5)</span>
+      <span><i class="dia" style="background:var(--peak)"></i>成功對焦的起點</span>
+      <span><i class="sw" style="border-color:var(--bad)"></i>0919 單側上限 8000</span>
+      <span><i class="sw" style="border-color:var(--ok)"></i>0922 預設 15000</span>
+    </div>
+    <figcaption>縱軸為對數刻度。06-30 那片的峰寬只有約 80 step，所以新方案不寫死 470，一律邊找邊量峰寬。</figcaption>
+  </figure>
+</section>
+
+<section>
+  <div class="eyebrow">24 筆 log 逐筆判讀</div>
+  <h2>三版各自卡在哪裡</h2>
+  <div class="find">
+    <article>
+      <h3>warmstart</h3>
+      <div class="tally">0 / 4<small>到真峰</small></div>
+      <p>SEEK 一到 120 分（寫死的「焦區」門檻）就停，交給每步只走 1–3 單位的 CLIMB。寬峰在 164 分處斜率接近 0，被雜訊判成已到頂。</p>
+    </article>
+    <article>
+      <h3>slope</h3>
+      <div class="tally">3 / 11<small>到真峰</small></div>
+      <p>起點 ≥ 40 分都成功，≤ 15 分全部失敗：兩側各搜 8000 step 仍沒碰到峰。另有 2 次在尾巴 1.5 分的小起伏上回報「converged」。</p>
+    </article>
+    <article>
+      <h3>model</h3>
+      <div class="tally">5 / 9<small>到真峰</small></div>
+      <p>找峰方法跟 slope 相同，比較常一開始就往對的方向走，所以看起來較穩。起點 ≤ 9 分同樣失敗，1 次停在 20.6 分的假峰。</p>
+    </article>
+  </div>
+  <div class="tbl">
+    <table>
+      <thead><tr><th>時間</th><th class="num">起點分數</th><th class="num">結束分數</th><th class="num">耗時 s</th><th>判讀</th><th>log 最後判斷</th></tr></thead>
+      <tbody id="runs"></tbody>
+    </table>
+  </div>
+  <p class="muted" style="font-size:14px">「FAIL」那幾筆的結束分數是搜尋途中看過的最高分，鏡頭已退回出發點。檔案在各資料夾的 <code>_autofocus_logs/af_20260921_*.log</code>。</p>
+</section>
+
+<section>
+  <div class="eyebrow">0922 · 新資料夾 · 原本三版未更動</div>
+  <h2>0922 的三個方案</h2>
+  <p>全部寫在新檔 <code>align/af/smart2.py</code>。三版共用兩個修正：細掃兩端都要比峰頂低 26% 以上才算真峰（擋掉尾巴上的小起伏），以及峰寬邊找邊量（峰太窄或太寬都會自動換步距重掃）。三個資料夾內容相同，只是預設不同，也能用 <code>AF_ALGO=</code> 互相切換；UI 狀態列會顯示目前跑的是哪一版。</p>
+  <div class="plans">
+    <div class="plan">
+      <div class="side"><span class="rank">0922 最快</span><span class="fig">99.6%<small>中位 6.6 s</small></span></div>
+      <div class="main">
+        <h3>liveseek — 連續邊走邊測</h3>
+        <p>以舊版 SEEK 用過的最快速度（550 µs）一路掃，每一幀都看分數：先升後降到峰值一半就煞車，用「最高分出現的時間 × 速度」換算峰的位置，再退回來細掃。不用停下來等每一步，所以最快。往錯的方向走、分數降 14% 就立刻回頭。</p>
+        <pre>cd ~/下載/0922_CV5_AF_liveseek &amp;&amp; ./run_cv5.sh</pre>
+      </div>
+    </div>
+    <div class="plan">
+      <div class="side"><span class="rank">第二</span><span class="fig">96.4%<small>中位 8.9 s</small></span></div>
+      <div class="main">
+        <h3>tailfit — 用峰形模型從尾巴直接跳</h3>
+        <p>在遠處量兩三點，依曲線模型 S ∝ 1/(1+(d/w)^p) 由「尾巴下降得多快」反推峰在多遠，直接跳過去。每次成功後會學這片的峰寬 w 與冪次 p，下一次跳得更準。</p>
+        <pre>cd ~/下載/0922_CV5_AF_tailfit &amp;&amp; ./run_cv5.sh</pre>
+      </div>
+    </div>
+    <div class="plan">
+      <div class="side"><span class="rank">第三 · 最保守</span><span class="fig">95.1%<small>中位 11.4 s</small></span></div>
+      <div class="main">
+        <h3>slope2 — slope 的校正版</h3>
+        <p>方法跟 0919 slope 相同（停步爬坡），只把參數改成符合實測：單步上限 600 → 3000 step、單側行程 8000 → 15000（可放寬）、細掃步距跟著量到的峰寬走。</p>
+        <pre>cd ~/下載/0922_CV5_AF_slope2 &amp;&amp; ./run_cv5.sh</pre>
+      </div>
+    </div>
+  </div>
+  <div class="callout">
+    <h3>行程上限要你確認：預設 15000 step</h3>
+    <p>模擬顯示最大的瓶頸是行程。0921 那種很糊的起點（&lt; 15 分），峰可能在 1.4 萬 step 以外，1.5 萬的上限搆不到。我不知道 Z 軸的機械安全範圍，舊程式註解也提過「會折斷平台」，所以預設先放保守。確認物鏡不會撞到平台後，可以這樣放寬：</p>
+    <pre>AF_TRAVEL_LIMIT=35000 ./run_cv5.sh</pre>
+    <p class="muted" style="font-size:14px">第一次測時請站在旁邊，或先把焦距轉得不要太糊（起點 40 分以上）。</p>
+  </div>
+</section>
+
+<section>
+  <div class="eyebrow">af_sim2.py · 曲線依 0921 實測重建</div>
+  <h2>模擬比較</h2>
+  <p>假相機 + 假 Z 軸（含齒隙），控制器照 UI 的方式驅動。情境照你的用法：檢測物不動，第一次起點近／中／遠／極遠，之後每次按之前手動把焦距轉開 300–30000 step（控制器不知道轉了多少）。成功＝最後位置的真實清晰度 ≥ 峰值 95%。</p>
+  <div class="tbl">
+    <table>
+      <thead><tr><th>版本</th><th class="num">A · 0921 那片<br>行程 1.5 萬</th><th class="num">B · 0921 那片<br>行程 3.5 萬</th><th class="num">C · 峰寬 60–600<br>行程 3.5 萬</th><th class="num">D · 雜訊 ×3<br>齒隙 140</th><th class="num">耗時中位（A）</th></tr></thead>
+      <tbody id="sim"></tbody>
+    </table>
+  </div>
+  <p class="muted" style="font-size:14px">每格 225 次對焦（D 為 150 次）。A 的舊版與新版分兩次跑，seed 相同（30000–30074）。</p>
+</section>
+
+<section>
+  <div class="eyebrow">誠實說明</div>
+  <h2>模擬器的可信度與還沒驗證的假設</h2>
+  <ul>
+    <li><strong>模擬器仍比實機樂觀。</strong>同樣用 0921 那片的曲線，模擬中 warmstart／slope／model 是 41%／48%／49%，實機是 0/4、3/11、5/9。方向一致（新版都大幅領先），但新版上機的成功率很可能也會比 99% 低一些。</li>
+    <li><strong>0919 版報告的「99.8%」是在錯的曲線上量的。</strong>當時的模擬器假設峰寬約 70 step，這次實測是 470，而且尾巴長得多。這次已用 0921 的 313 個實測點重建曲線。</li>
+    <li><strong>移動距離 = 運轉秒數 ÷ delay。</strong>liveseek 用它把「最高分出現的時間」換算成位置。8 次成功對焦的落點分數跟擬合預測都相差不到 1.5%，這個假設目前看來成立，但 550 µs 這個速度只有舊版 SEEK 用過，新方案還沒在這個速度下驗證。</li>
+    <li><strong>起點 1.4–6 分的那幾次</strong>，峰可能在 3 萬 step 以外，或那個位置的視野裡根本沒有紋理。這種情況任何方法都只能靠放寬行程解決。</li>
+    <li>之前我在對話和 0922 的 CHANGELOG 裡寫成 slope 4/12、model 6/9，<strong>正確是 3/11 和 5/9</strong>，已更正。</li>
+  </ul>
+  <pre>cd ~/下載/0922_CV5_AF_liveseek
+.venv/bin/python align/tests/af_sim2.py --realistic                  # 0921 那片的曲線
+AF_TRAVEL_LIMIT=35000 .venv/bin/python align/tests/af_sim2.py        # 各種峰寬
+.venv/bin/python align/tests/test_af_smart2.py                       # 迴歸測試(約 1 分鐘)</pre>
+</section>
+
+</main>
+<script>
+(function(){
+  // ── 實測剖面(距離區間中點 step, 分數/峰值 中位數) ──
+  const prof=[[50,.9927],[150,.9619],[250,.8693],[375,.7229],[525,.5155],[700,.3813],[900,.2835],[1250,.1908],[1750,.1217],[2500,.0702],[3500,.0457],[5000,.0216],[7000,.0131],[10000,.0071]];
+  // 成功對焦的起點:(起點到峰的距離, 起點分數/峰值)
+  const starts=[[4633,.032],[3024,.064],[5830,.015],[6541,.0134],[7290,.0135],[6271,.014],[8598,.0071],[7485,.0089]];
+  const W=860,H=380,L=64,R=24,T=18,B=48;
+  const X0=0,X1=16000,Y0=Math.log10(.004),Y1=0;
+  const x=v=>L+(v-X0)/(X1-X0)*(W-L-R);
+  const y=v=>T+(Y1-Math.log10(v))/(Y1-Y0)*(H-T-B);
+  const ns="http://www.w3.org/2000/svg";
+  const svg=document.createElementNS(ns,"svg");
+  svg.setAttribute("viewBox",`0 0 ${W} ${H}`);
+  const el=(tag,attrs,text)=>{const e=document.createElementNS(ns,tag);for(const k in attrs)e.setAttribute(k,attrs[k]);if(text!=null)e.textContent=text;svg.appendChild(e);return e;};
+  const css=v=>`var(${v})`;
+  // grid + y ticks
+  [1,.3,.1,.03,.01].forEach(v=>{
+    el("line",{x1:L,x2:W-R,y1:y(v),y2:y(v),stroke:css("--grid"),"stroke-width":1});
+    el("text",{x:L-8,y:y(v)+4,"text-anchor":"end","font-size":12,"font-family":"IBM Plex Mono, monospace",fill:css("--muted")},(v*100)+"%");
+  });
+  for(let v=0;v<=16000;v+=2000){
+    el("line",{x1:x(v),x2:x(v),y1:T,y2:H-B,stroke:css("--grid"),"stroke-width":1});
+    el("text",{x:x(v),y:H-B+18,"text-anchor":"middle","font-size":12,"font-family":"IBM Plex Mono, monospace",fill:css("--muted")},v.toLocaleString("en-US"));
+  }
+  el("text",{x:(L+W-R)/2,y:H-8,"text-anchor":"middle","font-size":12,fill:css("--muted")},"離峰距離（step）");
+  el("text",{x:14,y:(T+H-B)/2,"text-anchor":"middle","font-size":12,fill:css("--muted"),transform:`rotate(-90 14 ${(T+H-B)/2})`},"清晰度 ÷ 峰值");
+  // limits
+  const lim=(v,color,label,dy)=>{
+    el("line",{x1:x(v),x2:x(v),y1:T,y2:H-B,stroke:css(color),"stroke-width":1.6});
+    el("text",{x:x(v)-6,y:T+14+dy,"text-anchor":"end","font-size":12,"font-family":"IBM Plex Mono, monospace",fill:css(color)},label);
+  };
+  lim(8000,"--bad","0919 上限 8000",0);
+  lim(15000,"--ok","0922 預設 15000",0);
+  el("text",{x:W-R-4,y:T+32,"text-anchor":"end","font-size":11,"font-family":"IBM Plex Mono, monospace",fill:css("--muted")},"35000 → 圖外");
+  // model curve
+  let d="";
+  for(let v=0;v<=16000;v+=80){const r=1/(1+Math.pow(v/470,1.5));d+=(v?"L":"M")+x(v).toFixed(1)+" "+y(r).toFixed(1);}
+  el("path",{d,fill:"none",stroke:css("--muted"),"stroke-width":1.5,"stroke-dasharray":"5 4"});
+  // measured
+  let m="";prof.forEach((p,i)=>{m+=(i?"L":"M")+x(p[0]).toFixed(1)+" "+y(p[1]).toFixed(1);});
+  el("path",{d:m,fill:"none",stroke:css("--accent"),"stroke-width":2});
+  prof.forEach(p=>el("circle",{cx:x(p[0]),cy:y(p[1]),r:4,fill:css("--accent")}));
+  // successful starts
+  starts.forEach(p=>el("rect",{x:x(p[0])-4.5,y:y(p[1])-4.5,width:9,height:9,fill:css("--peak"),transform:`rotate(45 ${x(p[0])} ${y(p[1])})`}));
+  // half-width annotation
+  el("text",{x:x(470)+8,y:y(.5)-6,"font-size":12,"font-family":"IBM Plex Mono, monospace",fill:css("--accent")},"半高 ≈ 470");
+  document.getElementById("curve").appendChild(svg);
+
+  // ── 24 筆實測 ──
+  const runs=[
+    ["warmstart"],
+    ["11:49:27",29.8,164.1,12.2,"bad","停在 164,真峰約 2700(CLIMB 斜率≈0 早停)"],
+    ["11:49:50",161.7,163.0,4.1,"bad","warm start 跳過搜尋"],
+    ["11:50:08",667.4,695.7,4.2,"bad","warm start 跳過搜尋"],
+    ["11:50:15",683.0,693.4,4.2,"bad","warm start 跳過搜尋"],
+    ["slope"],
+    ["11:43:13",4.3,22.1,24.8,"bad","兩側各 8000 都找不到峰"],
+    ["11:43:45",4.3,21.2,22.6,"bad","兩側各 8000 都找不到峰"],
+    ["11:45:16",13.0,212.9,30.2,"bad","細掃看不出峰形 → 兩側找不到"],
+    ["11:46:16",78.8,2449.5,21.1,"ok","峰在 +4633"],
+    ["11:46:52",6.3,37.7,50.2,"bad","單側 8000 無峰 → 找不到"],
+    ["11:48:06",162.1,2518.0,18.5,"ok","峰在 +3024"],
+    ["12:02:02",41.5,2780.5,22.7,"ok","峰在 −5830"],
+    ["12:03:22",1.4,1.5,30.8,"fake","尾巴起伏被當成峰(converged)"],
+    ["12:04:07",1.5,1.5,19.0,"fake","尾巴起伏被當成峰(converged)"],
+    ["12:06:01",12.5,749.8,47.2,"bad","看過 750 分但判成邊界 → 找不到"],
+    ["12:06:51",14.6,1219.3,47.6,"bad","看過 1219 分但判成邊界 → 找不到"],
+    ["model"],
+    ["11:51:33",35.0,2619.5,23.8,"ok","峰在 −6541"],
+    ["11:52:26",2.5,6.3,51.9,"bad","兩側找不到"],
+    ["11:53:43",34.6,2563.4,24.9,"ok","峰在 +7290"],
+    ["11:59:06",8.6,140.1,22.6,"bad","兩側找不到"],
+    ["11:59:32",8.7,136.4,22.9,"bad","兩側找不到"],
+    ["12:00:26",39.0,2777.6,21.5,"ok","峰在 −6271"],
+    ["12:09:39",16.3,20.6,27.7,"fake","R²=0.54 的假峰(converged)"],
+    ["12:10:11",20.1,2822.3,50.4,"ok","峰在 +8598(繞了一輪)"],
+    ["12:11:34",25.0,2816.8,23.9,"ok","峰在 −7485"],
+  ];
+  const lbl={ok:"到真峰",bad:"FAIL",fake:"假峰"};
+  const tb=document.getElementById("runs");
+  runs.forEach(r=>{
+    const tr=document.createElement("tr");
+    if(r.length===1){tr.className="group";tr.innerHTML=`<td colspan="6">0919_CV5_AF_${r[0]}</td>`;}
+    else tr.innerHTML=`<td class="mono">${r[0]}</td><td class="num">${r[1].toFixed(1)}</td><td class="num">${r[2].toFixed(1)}</td><td class="num">${r[3].toFixed(1)}</td><td><span class="pill ${r[4]}">${lbl[r[4]]}</span></td><td class="note">${r[5]}</td>`;
+    tb.appendChild(tr);
+  });
+
+  // ── 模擬 ──
+  const sim=[
+    ["原版 CV5",29.8,null,null,null,4.5,0],
+    ["0919 warmstart",40.9,null,60.9,null,6.5,0],
+    ["0919 slope",48.4,null,null,null,19.6,0],
+    ["0919 model",49.3,null,53.3,null,19.2,0],
+    ["0922 slope2",80.0,100.0,95.1,90.0,15.8,1],
+    ["0922 tailfit",84.4,99.6,96.4,96.0,9.3,1],
+    ["0922 liveseek",75.1,100.0,99.6,99.3,8.5,1],
+  ];
+  const cell=(v,isNew)=>v==null?`<td class="num muted">—</td>`:`<td class="num">${v.toFixed(1)}%<span class="bar ${isNew?"":"old"}" style="width:${Math.round(v*.5)}px"></span></td>`;
+  const sb=document.getElementById("sim");
+  sim.forEach(r=>{
+    const tr=document.createElement("tr");
+    if(r[6])tr.className="new";
+    tr.innerHTML=`<td>${r[0]}</td>${cell(r[1],r[6])}${cell(r[2],r[6])}${cell(r[3],r[6])}${cell(r[4],r[6])}<td class="num">${r[5].toFixed(1)}</td>`;
+    sb.appendChild(tr);
+  });
+})();
+</script>
+</body>
+</html>

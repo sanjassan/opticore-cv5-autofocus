@@ -1,0 +1,28 @@
+__pycache__/
+*.py[cod]
+captures/
+.DS_Store
+_autofocus_logs/
+_detection_logs/
+_deskew_tests/
+test_rfdetr_out/
+nmos_scan_out/
+*.bak_*
+models/hf_cache/
+# 大型二進位(請用 scripts/setup_local_models.py 或 LFS)
+*.AppImage
+*.tar.xz
+models/m2_roi_detection/output/
+models/onnx/
+wafer_align_tests/onnx_out/
+
+# 0919 對焦模擬輸出
+_af_sim_results/
+_af_sim2_results/
+_af_sim3_results/
+_af_sim4_results/
+_af_sim5_results/
+_af_sim6_results/
+_ui_prefs.json
+_ui_check_*.png
+_af_sim7_results/
