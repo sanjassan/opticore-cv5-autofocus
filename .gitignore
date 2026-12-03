@@ -26,3 +26,7 @@ _af_sim6_results/
 _ui_prefs.json
 _ui_check_*.png
 _af_sim7_results/
+
+# US ESP32 build artifacts
+esp32_us/firmware/.pio/
+esp32_us/windows/*.txt

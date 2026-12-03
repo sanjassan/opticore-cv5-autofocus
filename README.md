@@ -1,5 +1,8 @@
 # CV Microscope App (Jetson Orin) — 使用說明
 
+> **美國 ESP32 馬達板（us-esp32 分支）**：本程式可直接控制美國實驗室的 ESP32 四軸馬達板，
+> 韌體、軸向對應與設定步驟見 [`esp32_us/README.md`](esp32_us/README.md)，軸向確認工具為 `diag_us_axes.py`。
+
 本專案是一個在 **Jetson Orin（Linux）** 上執行的顯微鏡預覽 + 馬達控制 + 自動對焦（Autofocus）GUI 程式。
 
 ---

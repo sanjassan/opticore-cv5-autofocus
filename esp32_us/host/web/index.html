@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html><head>
+<title>Microscope Control</title>
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<style>
+/* Reset default margins and padding for a clean look */
+*{box-sizing:border-box;margin:0;padding:0;}
+/* Main background styling: Dark theme, centered content */
+body{font-family:-apple-system,sans-serif;background:#1c1c1e;display:flex;justify-content:center;padding:20px;}
+.shell{width:100%;max-width:390px;}
+.card{background:rgba(44,44,46,0.95);border-radius:22px;padding:20px;margin-bottom:12px;border:0.5px solid rgba(255,255,255,0.1);}
+.lbl{font-size:11px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:rgba(255,255,255,0.4);margin-bottom:10px;}
+.title{font-size:22px;font-weight:600;color:#fff;margin-bottom:16px;}
+.speed{font-size:32px;font-weight:300;color:#fff;text-align:center;}
+.spdsub{font-size:12px;color:rgba(255,255,255,0.35);text-align:center;margin-bottom:12px;}
+input[type=range]{-webkit-appearance:none;width:100%;height:6px;background:rgba(255,255,255,0.12);border-radius:3px;outline:none;}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:28px;height:28px;background:#fff;border-radius:50%;}
+.tgl{width:51px;height:31px;border-radius:16px;border:none;float:right;}
+.tgl.off{background:rgba(255,255,255,0.14);}
+.tgl.on{background:#ff3b30;}
+.tgl.led-on{background:#34c759;}
+.swg{display:grid;grid-template-columns:1fr 1fr;gap:8px;}
+.swp{border-radius:12px;padding:8px;text-align:center;background:rgba(255,255,255,0.07);font-size:10px;color:rgba(255,255,255,0.4);}
+.swp.hit{background:rgba(255,59,48,0.2);color:#ff3b30;}
+/* Temperature/Humidity Styles */
+.env-grid{display:grid;grid-template-columns:1fr 1fr;gap:15px;text-align:center;}
+.env-val{font-size:24px;font-weight:500;color:#ffffff;margin-top:5px;}
+</style>
+</head><body>
+<div class="shell">
+  <div class="card">
+    <button class="tgl off" id="btnE" onclick="toggleE()"></button>
+    <div class="title">Microscope</div>
+    <div style="color:rgba(255,255,255,0.4);font-size:13px;" id="esub">System Armed</div>
+  </div>
+  <div class="card">
+    <div class="lbl">Environment</div>
+    <div class="env-grid">
+      <div><div class="lbl">Temperature</div><div class="env-val" id="dispT">--°C</div></div>
+      <div><div class="lbl">Humidity</div><div class="env-val" id="dispH">--%</div></div>
+    </div>
+  </div>
+  <div class="card">
+    <div class="lbl">Motor 1 (X-Axis)</div>
+    <div class="speed" id="spd1">0</div>
+    <div class="spdsub" id="dir1">Stopped</div>
+    <input type="range" min="0" max="180" value="90" id="sl1" oninput="onSl(1,this.value)" onpointerup="rstSl(1)">
+  </div>
+  <div class="card">
+    <div class="lbl">Motor 2 (Y-Axis)</div>
+    <div class="speed" id="spd2">0</div>
+    <div class="spdsub" id="dir2">Stopped</div>
+    <input type="range" min="0" max="180" value="90" id="sl2" oninput="onSl(2,this.value)" onpointerup="rstSl(2)">
+  </div>
+  <div class="card">
+    <div class="lbl">Motor 3 (Z-Axis)</div>
+    <div class="speed" id="spd3">0</div>
+    <div class="spdsub" id="dir3">Stopped</div>
+    <input type="range" min="0" max="180" value="90" id="sl3" oninput="onSl(3,this.value)" onpointerup="rstSl(3)">
+  </div>
+  <div class="card">
+    <button class="tgl off" id="btnM4" onclick="toggleM4()"></button>
+    <div class="lbl">Motor 4 (Extra-Axis)</div>
+    <div class="speed" id="spd4">0</div>
+    <div class="spdsub" id="dir4">Disabled</div>
+    <input type="range" min="0" max="180" value="90" id="sl4" disabled oninput="onSl(4,this.value)" onpointerup="rstSl(4)">
+  </div>
+  <div class="card">
+    <div class="lbl">Limits</div>
+    <div class="swg" id="swg">
+      <div class="swp" id="xm">X MIN</div><div class="swp" id="xx">X MAX</div>
+      <div class="swp" id="ym">Y MIN</div><div class="swp" id="yx">Y MAX</div>
+      <div class="swp" id="zm">Z MIN</div><div class="swp" id="zx">Z MAX</div>
+    </div>
+    <div style="margin-top:20px; padding-top:15px; border-top:0.5px solid rgba(255,255,255,0.1);">
+      <button class="tgl led-on" id="btnL" onclick="toggleLED()"></button>
+      <div class="lbl" style="margin-top:8px;">Status LED</div>
+    </div>
+  </div>
+</div>
+<script>
+let eOn = false;
+let ledOn = true;
+let m4On = false;
+let limits = {xm:false, xx:false, ym:false, yx:false, zm:false, zx:false};
+let moveCtrls = [null, null, null, null];
+const dirLabels = {
+  1: { fwd: 'Right',    rev: 'Left'      },
+  2: { fwd: 'Up',       rev: 'Down'      },
+  3: { fwd: 'Forward',  rev: 'Backward' },
+  4: { fwd: 'Forward',  rev: 'Backward' }
+};
+function toggleE() {
+  eOn = !eOn;
+  document.getElementById('btnE').className = 'tgl ' + (eOn ? 'on' : 'off');
+  fetch('/estop?active=' + (eOn ? '1' : '0'));
+  const disabled = eOn;
+  document.getElementById('sl1').disabled = disabled;
+  document.getElementById('sl2').disabled = disabled;
+  document.getElementById('sl3').disabled = disabled;
+  document.getElementById('sl4').disabled = disabled || !m4On;
+}
+function toggleM4() {
+  m4On = !m4On;
+  document.getElementById('btnM4').className = 'tgl ' + (m4On ? 'on' : 'off');
+  fetch('/motor4?enable=' + (m4On ? '1' : '0'));
+  if (!m4On) {
+    document.getElementById('sl4').value = 90;
+    document.getElementById('spd4').textContent = '0';
+  }
+  document.getElementById('dir4').textContent = m4On ? 'Stopped' : 'Disabled';
+  document.getElementById('sl4').disabled = eOn || !m4On;
+}
+function toggleLED() {
+  ledOn = !ledOn;
+  document.getElementById('btnL').className = 'tgl ' + (ledOn ? 'led-on' : 'off');
+  fetch('/led?enable=' + (ledOn ? '1' : '0'));
+}
+function onSl(m, v) {
+  if (eOn) return;
+  if (m === 4 && !m4On) return;
+  let val = parseInt(v);
+  if (m === 1) {
+    if (limits.xm && val < 90) val = 90;
+    if (limits.xx && val > 90) val = 90;
+  } else if (m === 2) {
+    if (limits.ym && val < 90) val = 90;
+    if (limits.yx && val > 90) val = 90;
+  } else if (m === 3) {
+    if (limits.zm && val < 90) val = 90;
+    if (limits.zx && val > 90) val = 90;
+  }
+  document.getElementById('sl' + m).value = val;
+  const db = (val >= 88 && val <= 92);
+  const lbl = dirLabels[m];
+  document.getElementById('spd'+m).textContent = db ? '0' : Math.round(Math.abs(val-90)/90*100);
+  document.getElementById('dir'+m).textContent = db ? 'Stopped' : (val > 90 ? lbl.fwd : lbl.rev);
+  if (moveCtrls[m-1]) moveCtrls[m-1].abort();
+  moveCtrls[m-1] = new AbortController();
+  fetch(`/move?m=${m}&v=${val}`, { signal: moveCtrls[m-1].signal });
+}
+function rstSl(m) {
+  document.getElementById('sl'+m).value = 90;
+  onSl(m, 90);
+}
+setInterval(() => {
+  fetch('/status').then(r => r.json()).then(d => {
+    limits = d;
+    ['xm','xx','ym','yx','zm','zx'].forEach(k => {
+      document.getElementById(k).className = 'swp ' + (d[k] ? 'hit' : '');
+    });
+    document.getElementById('dispT').textContent = d.t + "°C";
+    document.getElementById('dispH').textContent = d.h + "%";
+    // Update the UI text to show WHY the system is locked
+    const sub = document.getElementById('esub');
+    if (d.therm) {
+      sub.textContent = "OVERHEAT LOCKOUT";
+      sub.style.color = "#ff3b30";
+    } else {
+      sub.textContent = eOn ? "Manual E-Stop" : "System Armed";
+      sub.style.color = "rgba(255,255,255,0.4)";
+    }
+
+    // Disable sliders if thermal lock is active
+    const lockout = eOn || d.therm;
+    document.getElementById('sl1').disabled = lockout;
+    document.getElementById('sl2').disabled = lockout;
+    document.getElementById('sl3').disabled = lockout;
+    document.getElementById('sl4').disabled = lockout || !m4On;
+  });
+}, 50);
+</script>
+</body></html>
