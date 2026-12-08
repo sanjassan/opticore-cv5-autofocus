@@ -6,7 +6,7 @@ rem Usage: restore_original_firmware.bat [path\to\part0.bin]
 set PY=%USERPROFILE%\anaconda3\python.exe
 if not exist "%PY%" set PY=python
 set BIN=%~1
-if "%BIN%"=="" set BIN=%USERPROFILE%\Documents\Arduino\esp32_dump\part0.bin
+if "%BIN%"=="" set BIN=%~dp0..\backup\original_flash_0x000000-0x0FFFFF.bin
 "%PY%" "%~dp0..\host\findport.py" > "%TEMP%\cv5port.txt"
 set /p PORT=<"%TEMP%\cv5port.txt"
 echo Restoring %BIN% to %PORT% ...

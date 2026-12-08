@@ -66,4 +66,4 @@ CV5 的自動對焦是「時間制」：`SPD` 加上 `FWD`，等 `run_s` 秒後 
 
 ## 還原原本的美國韌體
 
-`windows\restore_original_firmware.bat` 會把 2026-12-04 從板子讀出的原廠韌體備份（`part0.bin`）寫回去。
+`windows\restore_original_firmware.bat` 會把 2026-12-04 從板子讀出的原廠韌體（`esp32_us/backup/`，說明見該資料夾的 README）寫回去。
